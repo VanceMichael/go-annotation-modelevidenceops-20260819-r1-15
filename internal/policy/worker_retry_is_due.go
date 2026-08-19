@@ -1,8 +1,8 @@
 package policy
 
-import "modelevidenceops/internal/fault"
-
-func EvaluateWorkerRetryIsDue(ctx Context)(Result,error){
- if ctx.TenantID==""{return Result{},fault.New(fault.CodeInvalid,"policy.retry_not_due","tenant is required")}
- return allow("request passed retry_not_due validation"),nil
+func EvaluateWorkerRetryIsDue(ctx Context) (Result, error) {
+	contract := newDecisionContract(ctx, "retry_not_due")
+	contract.RequireTenant()
+	contract.RejectWhen(ctx.Attempts >= ctx.MaxAttempts || ctx.Now.Before(ctx.Deadline), "retry_not_due precondition failed")
+	return contract.Result()
 }
